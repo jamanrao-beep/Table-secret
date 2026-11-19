@@ -1,6 +1,7 @@
 import FeatureGate from "@/components/FeatureGate";
+import { shortLogin } from "@/lib/login-id";
 import { G } from "@/lib/field-guides";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Share, View } from "react-native";
 import { Text } from "@/components/Typo";
 import * as Clipboard from "expo-clipboard";
@@ -25,7 +26,7 @@ type Waiter = {
   created_at: string;
 };
 
-type Credentials = { email: string; temporaryPassword: string } | null;
+type Credentials = { email: string; code: string; temporaryPassword: string } | null;
 
 function generatePass() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -47,10 +48,25 @@ function WaitersInner() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  // A waiter signs in as username@restaurant-code. The username only has to be free at this restaurant.
+  const [username, setUsername] = useState("");
+  const [nameMsg, setNameMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pass, setPass] = useState("");
   const [creds, setCreds] = useState<Credentials>(null);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const u = username.trim().toLowerCase();
+    if (!u || !restaurant) return setNameMsg(null);
+    if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(u)) return setNameMsg({ ok: false, text: "Use 3 to 30 letters, numbers, dots or dashes." });
+    setNameMsg({ ok: true, text: "Checking…" });
+    const t = setTimeout(() => {
+      api<{ available?: boolean; reason?: string }>(`/api/usernames/check?username=${encodeURIComponent(u)}`)
+        .then((d) => setNameMsg(d.available ? { ok: true, text: `${u} is free at your restaurant ✓` } : d.reason ? { ok: false, text: d.reason } : null))
+        .catch(() => setNameMsg(null));
+    }, 450);
+    return () => clearTimeout(t);
+  }, [username, restaurant]);
 
   const load = useCallback(async () => {
     if (!restaurant) return;
@@ -92,15 +108,17 @@ function WaitersInner() {
   async function create() {
     if (guest && !!guestLimits && waiters.length >= guestLimits.waiters)
       return upsell("More staff accounts", `The guest sandbox allows ${guestLimits?.waiters} staff account. Register your restaurant to add your whole team.`);
-    if (!email.trim()) return setError("Please enter the waiter's email.");
+    if (!username.trim()) return setError("Please enter a username for the waiter.");
+    if (nameMsg && !nameMsg.ok && nameMsg.text !== "Checking…") return setError(nameMsg.text);
     const d = await action(
-      { action: "create", name: name.trim(), email: email.trim(), temporary_password: pass.trim() || undefined },
+      { action: "create", name: name.trim(), username: username.trim().toLowerCase(), temporary_password: pass.trim() || undefined },
       "Waiter account created successfully."
     );
     if (d) {
-      setCreds({ email: d.waiter?.email || email.trim(), temporaryPassword: d.waiter?.temporary_password || d.temporary_password });
+      setCreds({ email: d.waiter?.email || "", code: d.waiter?.restaurant_code || restaurant, temporaryPassword: d.waiter?.temporary_password || d.temporary_password });
       setName("");
-      setEmail("");
+      setUsername("");
+      setNameMsg(null);
       setPass("");
     }
   }
@@ -119,7 +137,7 @@ function WaitersInner() {
     });
     if (!ok) return;
     const d = await action({ action: "reset_password", email: w.email }, "New temporary password generated.");
-    if (d) setCreds({ email: w.email, temporaryPassword: d.temporary_password });
+    if (d) setCreds({ email: w.email, code: restaurant, temporaryPassword: d.temporary_password });
   }
 
   async function remove(w: Waiter) {
@@ -133,7 +151,7 @@ function WaitersInner() {
   }
 
   const credsText = creds
-    ? `Staff Login Details\nRestaurant: ${restaurantName}\nRole: Waiter\nEmail: ${creds.email}\nTemporary Password: ${creds.temporaryPassword}\n\nSign in on the Table Secret app. You will be asked to set a new password.`
+    ? `Staff Login Details\nRestaurant: ${restaurantName}\nRole: Waiter\nRestaurant code: ${creds.code}\nUsername: ${creds.email.split("@")[0]}\nTemporary Password: ${creds.temporaryPassword}\n\nSign in on the Table Secret app with the restaurant code and username. You will be asked to set a new password.`
     : "";
 
   return (
@@ -144,14 +162,16 @@ function WaitersInner() {
         <Field guide={G.waiterName} label="Waiter name" value={name} onChangeText={setName} placeholder="e.g. Rahul Sharma" />
         <Field
           guide={G.waiterEmail}
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
+          label="Username"
+          value={username}
+          onChangeText={(t) => setUsername(t.toLowerCase().replace(/[^a-z0-9._-]/g, ""))}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="waiter@example.com"
+          placeholder="e.g. rahul"
+          maxLength={30}
+          hint={nameMsg ? undefined : `Restaurant code: ${restaurant}. Signs in as ${username || "username"}@${restaurant}`}
         />
+        {nameMsg ? <Text style={{ fontSize: 13, fontWeight: "700", color: nameMsg.ok ? colors.success : colors.danger }}>{nameMsg.text}</Text> : null}
         <Field
           guide={G.waiterPass}
           label="Temporary password (optional)"
@@ -187,7 +207,7 @@ function WaitersInner() {
           <Row style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 16, fontWeight: "700", color: colors.ink }}>{w.name || w.email}</Text>
-              <Muted small>{w.email}</Muted>
+              <Muted small>{shortLogin(w.email)}</Muted>
             </View>
             <Badge
               label={w.status === "active" ? "ACTIVE" : "SUSPENDED"}

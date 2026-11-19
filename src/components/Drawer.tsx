@@ -68,6 +68,7 @@ export function DrawerProvider({ children }: { children: React.ReactNode }) {
   const items: Item[] = [
     { label: "Restaurant details", hint: "Name, tagline, ordering on or off", icon: "settings-outline", path: "/(manager)/settings", feature: "restaurantSettings" },
     { label: "QR & customer link", hint: "Table QR code and menu link", icon: "qr-code-outline", path: "/(manager)/qr" },
+    { label: "Add a manager", hint: "Ask for another manager. Super Admin approves", icon: "person-add-outline", path: "/(manager)/managers" },
     {
       label: "Plans & billing",
       hint: guest

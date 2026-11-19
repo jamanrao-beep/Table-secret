@@ -9,15 +9,15 @@ import { useAuth } from "@/lib/auth";
 import { usePlans, type PlanKey } from "@/lib/plans";
 import TrialGlow from "@/components/TrialGlow";
 import MiraTip from "@/components/MiraTip";
+import EmailVerify from "@/components/EmailVerify";
 import { PlanRow } from "@/components/PlanCard";
 import { colors } from "@/lib/theme";
-import { Button, Card, ErrorText, Field, Muted, Screen, type InputRef } from "@/components/ui";
+import { Button, Card, ErrorText, Field, PasswordField, Muted, Screen, type InputRef } from "@/components/ui";
 import { FadeIn, Popup } from "@/components/motion";
 import Confetti from "@/components/Confetti";
 import Robot from "@/components/Robot";
 import { useGuide } from "@/components/Guide";
 
-const LOGIN_DOMAIN = "as426studios.com";
 
 type Pin = { lat: number; lng: number } | null;
 
@@ -43,6 +43,8 @@ export default function Join() {
   const { user, logout } = useAuth();
   const [step, setStep] = useState(0);
   const [contactEmail, setContactEmail] = useState("");
+  // Proof that they own the contact email: they type a code we email them.
+  const [emailProof, setEmailProof] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -54,6 +56,10 @@ export default function Join() {
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [userFocus, setUserFocus] = useState(false);
+  // The restaurant code (the part after the @): suggested from the restaurant name until they type their own, then checked.
+  const [code, setCode] = useState("");
+  const [codeTouched, setCodeTouched] = useState(false);
+  const [codeMsg, setCodeMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [plan, setPlan] = useState<PlanKey | "trial">("trial");
   const { plans, trial, error: plansError, reload: reloadPlans } = usePlans();
   const [locBusy, setLocBusy] = useState(false);
@@ -70,7 +76,7 @@ export default function Join() {
       : [
           "Let's register your restaurant! Start with you. Use an email you check often, because the approval message goes there.",
           "Now your restaurant. Tap Use my current location if you're there, or paste a Google Maps link to drop a pin.",
-          "Pick a login name. It always ends with @as426studios.com, and you will sign in with it and your password.",
+          "Pick a restaurant code and a username. Your login will be your username, then @, then the code. For example asha@spice-route.",
           "Almost done! Tap a plan if you like one, or just start your free trial. Nothing is charged today.",
         ][step]
   );
@@ -80,11 +86,12 @@ export default function Join() {
     Animated.timing(progress, { toValue: (step + 1) / stepTitles.length, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, [step, progress]);
 
-  const loginId = `${username.trim().toLowerCase() || "yourname"}@${LOGIN_DOMAIN}`;
+  const loginId = `${username.trim().toLowerCase() || "yourname"}@your-restaurant-code`;
 
   function validStep(s: number) {
     if (s === 0) {
       if (!/^\S+@\S+\.\S+$/.test(contactEmail.trim())) return "Enter a valid email address, like you@gmail.com.";
+      if (!emailProof) return "Please verify your email: tap Send me a code, then type the 6-digit code.";
       if (ownerName.trim().length < 2) return "Enter your name.";
       if (phone.trim().length < 6) return "Enter a phone number we can reach you on.";
     }
@@ -94,7 +101,9 @@ export default function Join() {
       if (city.trim().length < 2) return "Enter the city.";
     }
     if (s === 2) {
-      if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username.trim().toLowerCase())) return "Choose a login name of 3 to 30 letters, numbers, dots or dashes.";
+      if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username.trim().toLowerCase())) return "Choose a username of 3 to 30 letters, numbers, dots or dashes.";
+      if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(code.trim().toLowerCase())) return "Restaurant code: 3 to 40 letters, numbers or hyphens, with no spaces.";
+      if (codeMsg && !codeMsg.ok && codeMsg.text !== "Checking…") return codeMsg.text;
       if (password.length < 6) return "Choose a password with at least 6 characters.";
       if (password !== password2) return "The two passwords do not match.";
     }
@@ -107,6 +116,25 @@ export default function Join() {
     setError("");
     setStep((s) => s + 1);
   }
+
+  useEffect(() => {
+    if (codeTouched || step < 2) return;
+    api<{ suggestion?: string }>(`/api/register/code?name=${encodeURIComponent(name)}`, { noAuthRedirect: true })
+      .then((d) => d.suggestion && setCode((c) => (codeTouched ? c : (d.suggestion as string))))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, codeTouched]);
+  useEffect(() => {
+    const c = code.trim().toLowerCase();
+    if (!c) return setCodeMsg(null);
+    setCodeMsg({ ok: true, text: "Checking…" });
+    const t = setTimeout(() => {
+      api<{ available?: boolean; reason?: string }>(`/api/register/code?code=${encodeURIComponent(c)}`, { noAuthRedirect: true })
+        .then((d) => setCodeMsg(d.available ? { ok: true, text: `${c} is free ✓` } : d.reason ? { ok: false, text: d.reason } : null))
+        .catch(() => setCodeMsg(null));
+    }, 450);
+    return () => clearTimeout(t);
+  }, [code]);
 
   async function useMyLocation() {
     setLocBusy(true);
@@ -145,7 +173,9 @@ export default function Join() {
         noAuthRedirect: true,
         body: {
           contactEmail: contactEmail.trim().toLowerCase(),
+          emailProof,
           username: username.trim().toLowerCase(),
+          restaurantCode: code.trim().toLowerCase(),
           password,
           planChoice: plan,
           ownerName: ownerName.trim(),
@@ -177,7 +207,7 @@ export default function Join() {
           <Robot size={110} talking />
           <Text style={{ fontSize: 24, fontWeight: "800", color: colors.ink, textAlign: "center" }}>Request sent!</Text>
           <Text style={{ color: colors.muted, textAlign: "center", fontSize: 15, lineHeight: 22 }}>
-            Your login will be {loginId}. We will email {contactEmail.trim().toLowerCase()} as soon as {name.trim()} is approved.
+            Your login will be {username.trim().toLowerCase()}@{code.trim().toLowerCase()}. We will email {contactEmail.trim().toLowerCase()} as soon as {name.trim()} is approved.
           </Text>
           <Card style={{ alignSelf: "stretch", backgroundColor: colors.brandSoft, borderColor: colors.brandLine }}>
             <Text style={{ fontWeight: "800", color: colors.ink }}>While you wait</Text>
@@ -233,6 +263,7 @@ export default function Join() {
             placeholder="you@gmail.com"
             hint="Approval and updates are sent here."
           />
+          <EmailVerify email={contactEmail} onProof={setEmailProof} />
           <Field guide={G.ownerName} label="Your name" value={ownerName} onChangeText={setOwnerName} autoComplete="name" placeholder="Asha Rao" />
           <Field guide={G.phone} label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="98765 43210" />
           <Button title="Continue" onPress={next} />
@@ -268,30 +299,45 @@ export default function Join() {
 
       {step === 2 ? (
         <FadeIn key="s2" style={{ gap: 12 }}>
+          <Field
+            guide={G.restaurantCode}
+            label="Your restaurant code"
+            value={code}
+            onChangeText={(t) => {
+              setCodeTouched(true);
+              setCode(t.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="e.g. spice-route"
+            maxLength={40}
+            hint={codeMsg ? undefined : "A short name for your restaurant. Every login there ends with it. It cannot be changed later."}
+          />
+          {codeMsg ? <Text style={{ fontSize: 13, fontWeight: "700", color: codeMsg.ok ? colors.success : colors.danger }}>{codeMsg.text}</Text> : null}
           <View style={{ gap: 6 }}>
-            <Text style={{ color: colors.ink, fontWeight: "600", fontSize: 13 }}>Pick your login name</Text>
+            <Text style={{ color: colors.ink, fontWeight: "600", fontSize: 13 }}>Pick your username</Text>
             {userFocus ? <MiraTip guide={G.username} /> : null}
-            <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#fff", borderWidth: 1, borderColor: colors.line, borderRadius: 12, overflow: "hidden" }}>
-              <Field
-                label=""
-                onFocus={() => setUserFocus(true)}
-                onBlur={() => setUserFocus(false)}
-                value={username}
-                onChangeText={(t) => setUsername(t.toLowerCase().replace(/[^a-z0-9._-]/g, ""))}
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="spiceroute"
-                maxLength={30}
-                style={{ flex: 1, borderWidth: 0, minWidth: 120 }}
-              />
-              <View style={{ backgroundColor: colors.brandSoft, paddingHorizontal: 12, height: 48, justifyContent: "center" }}>
-                <Text style={{ color: colors.brandDark, fontWeight: "800" }}>@{LOGIN_DOMAIN}</Text>
-              </View>
+            <Field
+              label=""
+              onFocus={() => setUserFocus(true)}
+              onBlur={() => setUserFocus(false)}
+              value={username}
+              onChangeText={(t) => setUsername(t.toLowerCase().replace(/[^a-z0-9._-]/g, ""))}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="e.g. asha"
+              maxLength={30}
+            />
+            <View style={{ backgroundColor: colors.brandSoft, borderRadius: 12, padding: 12, gap: 4 }}>
+              <Text style={{ color: colors.brandDark, fontWeight: "800", fontSize: 13 }}>Your login will be</Text>
+              <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 18 }}>
+                {(username.trim().toLowerCase() || "username") + "@" + (code.trim().toLowerCase() || "restaurant-code")}
+              </Text>
+              <Muted small>Your staff use the same restaurant code with their own usernames.</Muted>
             </View>
-            <Muted small>You will sign in as {loginId}</Muted>
           </View>
-          <Field guide={G.password} label="Choose a password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" hint="At least 6 characters." />
-          <Field guide={G.password2} label="Confirm password" value={password2} onChangeText={setPassword2} secureTextEntry autoCapitalize="none" />
+          <PasswordField guide={G.password} label="Choose a password" value={password} onChangeText={setPassword} hint="At least 6 characters." />
+          <PasswordField guide={G.password2} label="Confirm password" value={password2} onChangeText={setPassword2} />
           <Button title="Continue" onPress={next} />
         </FadeIn>
       ) : null}
@@ -321,7 +367,7 @@ export default function Join() {
           <Card>
             <Text style={{ fontWeight: "800", color: colors.ink }}>{name}</Text>
             <Muted small>
-              {address}, {city} · {loginId}
+              {address}, {city} · username {username.trim().toLowerCase()}
             </Muted>
           </Card>
 

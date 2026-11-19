@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { G } from "@/lib/field-guides";
-import { AppState, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "@/components/Typo";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect } from "expo-router";
 import { api, ApiError } from "@/lib/api";
 import { POLL_MS } from "@/lib/config";
+import { poll } from "@/lib/poller";
 import {
   actionLabels,
   indiaDate,
@@ -86,6 +87,7 @@ export default function OrdersPanel({
 
   const version = useRef(0);
   const seen = useRef<Set<string>>(new Set());
+  const sig = useRef("");
   const first = useRef(true);
   const alertsRef = useRef(true);
   const ordersRef = useRef<StoredOrder[]>([]);
@@ -93,7 +95,7 @@ export default function OrdersPanel({
   alertsRef.current = alertsOn;
 
   const load = useCallback(
-    async (append = false, quiet = false) => {
+    async (append = false, quiet = false): Promise<boolean> => {
       const v = ++version.current;
       if (!quiet) append ? setRefreshing(true) : setLoading(true);
       try {
@@ -108,7 +110,10 @@ export default function OrdersPanel({
         if (dSearch.trim()) q.set("search", dSearch.trim());
 
         const d = await api<{ orders: StoredOrder[]; hasMore: boolean; summary?: Summary }>(`/api/orders?${q}`);
-        if (v !== version.current) return;
+        if (v !== version.current) return true;
+        const now = JSON.stringify([d.orders.map((o) => [o.id, o.status]), d.summary, d.hasMore]);
+        const changed = append || now !== sig.current;
+        sig.current = now;
 
         if (alertsRef.current && !first.current && d.orders.some((o) => o.status === "new" && !seen.current.has(o.id))) {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
@@ -127,11 +132,13 @@ export default function OrdersPanel({
         setLive(true);
         setLastAt(new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }));
         setError("");
+        return changed;
       } catch (e) {
         if (v === version.current) {
           setLive(false);
           setError(e instanceof Error ? e.message : "Couldn’t load orders");
         }
+        return true;
       } finally {
         if (v === version.current) {
           setLoading(false);
@@ -142,20 +149,17 @@ export default function OrdersPanel({
     [restaurant, view, historyDate, statusParam, dSearch, canManage]
   );
 
-  // Poll every 8 seconds, but only while this screen is showing and the app is open.
+  // Check every few seconds while this screen is showing and the app is open. When nothing is happening it checks
+  // less often, and it checks straight away when something changes or the app comes back.
   useFocusEffect(
     useCallback(() => {
       first.current = true;
+      sig.current = "";
       load(false, false);
-      let timer: ReturnType<typeof setInterval> | null = setInterval(() => load(false, true), POLL_MS);
-      const sub = AppState.addEventListener("change", (s) => {
-        if (s === "active") load(false, true);
-      });
+      const stop = poll(() => load(false, true), { base: POLL_MS });
       return () => {
         version.current++;
-        if (timer) clearInterval(timer);
-        timer = null;
-        sub.remove();
+        stop();
       };
     }, [load])
   );

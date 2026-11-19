@@ -18,7 +18,7 @@ export type SessionUser = {
 type AuthState = {
   user: SessionUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (usernameOrId: string, password: string, restaurant?: string) => Promise<void>;
   startGuest: (email: string, code: string, name: string, phone: string) => Promise<void>;
   notice: string;
   clearNotice: () => void;
@@ -97,10 +97,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (usernameOrId: string, password: string, restaurant = "") => {
       const d = await api<{ token?: string }>("/api/auth/login", {
         method: "POST",
-        body: { email: email.trim(), password },
+        body: { restaurant: restaurant.trim().toLowerCase(), username: usernameOrId.trim(), password },
         noAuthRedirect: true,
       });
       if (!d.token) throw new ApiError("The server did not return a session. Please try again.", 500);

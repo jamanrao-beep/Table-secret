@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { colors } from "@/lib/theme";
-import { Button, Card, ErrorText, Field, Muted, Screen } from "@/components/ui";
+import { Button, Card, ErrorText, Field, PasswordField, Muted, Screen } from "@/components/ui";
 import { useGuide } from "@/components/Guide";
 
 export default function ChangePassword() {
@@ -63,9 +63,9 @@ export default function ChangePassword() {
       ) : null}
       <ErrorText>{error}</ErrorText>
       {done ? <Text style={{ color: colors.success, fontWeight: "700" }}>Password updated successfully.</Text> : null}
-      <Field guide={G.currentPassword} label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoCapitalize="none" />
-      <Field guide={G.newPassword} label="New password" value={next} onChangeText={setNext} secureTextEntry autoCapitalize="none" hint="At least 6 characters." />
-      <Field guide={G.newPassword2} label="Confirm new password" value={confirm} onChangeText={setConfirm} secureTextEntry autoCapitalize="none" />
+      <PasswordField guide={G.currentPassword} label="Current password" value={current} onChangeText={setCurrent} />
+      <PasswordField guide={G.newPassword} label="New password" value={next} onChangeText={setNext} hint="At least 6 characters." />
+      <PasswordField guide={G.newPassword2} label="Confirm new password" value={confirm} onChangeText={setConfirm} />
       <Button title="Update password" onPress={submit} loading={busy} />
       {forced ? <Button title="Sign out" variant="ghost" onPress={logout} /> : null}
     </Screen>

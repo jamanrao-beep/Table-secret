@@ -53,7 +53,7 @@ function Gate() {
     if (loading || onboarded === null) return;
     const top = segments[0] as string | undefined;
     if (!user) {
-      const open = ["welcome", "login", "join", "guest"];
+      const open = ["welcome", "login", "join", "guest", "forgot-password"];
       if (!open.includes(top || "")) router.replace(onboarded ? "/login" : "/welcome");
       return;
     }
@@ -162,6 +162,7 @@ function Gate() {
         <Stack.Screen name="login" />
         <Stack.Screen name="join" />
         <Stack.Screen name="guest" />
+        <Stack.Screen name="forgot-password" />
         <Stack.Screen
           name="plans"
           options={{ headerShown: true, title: "Plans & billing", headerRight: () => <MiraButton />, headerTintColor: colors.ink, headerShadowVisible: false, headerTitleStyle: { fontFamily: "Manrope_600SemiBold", fontSize: 17 }, headerStyle: { backgroundColor: colors.cream } }}

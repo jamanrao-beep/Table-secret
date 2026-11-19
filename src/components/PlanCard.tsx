@@ -75,42 +75,63 @@ export function PlanDetail({ plan }: { plan: Plan }) {
   );
 }
 
-// A compact radio row for choosing a plan while registering. 64px tall.
+// A plan card for choosing while registering: the monthly price up front, the saving as a green chip, and a ribbon
+// on the best-value plan. The selected card glows.
 export function PlanRow({ plan, selected, onPress }: { plan: Plan; selected?: boolean; onPress: () => void }) {
+  const save = savingPct(plan);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected: !!selected }}
-      style={({ pressed }) => ({
-        minHeight: 64,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 14,
-        paddingHorizontal: 16,
-        borderRadius: 16,
-        borderWidth: selected ? 2 : 1,
-        borderColor: selected ? colors.brand : colors.line,
-        backgroundColor: selected ? colors.brandSoft : pressed ? "#F5F5F4" : "#fff",
-      })}
-    >
-      <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: selected ? colors.brand : "#A8A29E", alignItems: "center", justifyContent: "center" }}>
-        {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand }} /> : null}
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <Text style={{ fontSize: 16, fontWeight: "600", color: colors.ink }}>{plan.label}</Text>
-          {plan.best ? <BestTag /> : null}
+    <View style={{ paddingTop: plan.best ? 8 : 0 }}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: !!selected }}
+        style={({ pressed }) => ({
+          minHeight: 84,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 14,
+          paddingHorizontal: 16,
+          paddingVertical: 16,
+          borderRadius: 20,
+          borderWidth: selected ? 2 : 1.5,
+          borderColor: selected ? colors.brand : plan.best ? colors.brandLine : colors.line,
+          backgroundColor: selected ? colors.brandSoft : pressed ? "#F5F5F4" : "#fff",
+          shadowColor: selected ? colors.brand : "#1c1917",
+          shadowOpacity: selected ? 0.22 : 0.05,
+          shadowRadius: selected ? 14 : 8,
+          shadowOffset: { width: 0, height: selected ? 6 : 3 },
+          elevation: selected ? 4 : 1,
+        })}
+      >
+        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: selected ? colors.brand : "#A8A29E", backgroundColor: selected ? colors.brand : "transparent", alignItems: "center", justifyContent: "center" }}>
+          {selected ? <Ionicons name="checkmark" size={15} color="#fff" /> : null}
         </View>
-        <Text style={{ fontSize: 13, color: colors.muted }}>
-          {inr(plan.price)} for {length(plan.months)}
-          {savingPct(plan) > 0 ? ` · save ${savingPct(plan)}%` : ""}
-        </Text>
-      </View>
-      <View style={{ alignItems: "flex-end" }}>
-        <Text style={{ fontSize: 17, fontWeight: "600", color: colors.ink }}>{inr(perMonth(plan))}</Text>
-        <Text style={{ fontSize: 12, color: colors.muted }}>per month</Text>
-      </View>
-    </Pressable>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={{ fontSize: 17, fontWeight: "800", color: colors.ink }}>{plan.label}</Text>
+          <Text style={{ fontSize: 13, color: colors.muted }}>
+            {inr(plan.price)} {plan.months === 1 ? "billed monthly" : `for ${length(plan.months)}`}
+          </Text>
+          {save > 0 ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2, flexWrap: "wrap" }}>
+              <Text style={{ fontSize: 12, color: colors.muted, textDecorationLine: "line-through" }}>{inr(plan.strike)}</Text>
+              <View style={{ backgroundColor: colors.successSoft, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}>
+                <Text style={{ fontSize: 12, fontWeight: "800", color: colors.success }}>
+                  Save {inr(plan.strike - plan.price)} · {save}%
+                </Text>
+              </View>
+            </View>
+          ) : null}
+        </View>
+        <View style={{ alignItems: "flex-end" }}>
+          <Text style={{ fontSize: 22, lineHeight: 28, fontWeight: "800", color: colors.ink }}>{inr(perMonth(plan))}</Text>
+          <Text style={{ fontSize: 12, color: colors.muted }}>per month</Text>
+        </View>
+      </Pressable>
+      {plan.best ? (
+        <View style={{ position: "absolute", top: 0, right: 16, backgroundColor: colors.brand, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4, shadowColor: colors.brand, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 }}>
+          <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800", letterSpacing: 1 }}>★ BEST VALUE</Text>
+        </View>
+      ) : null}
+    </View>
   );
 }

@@ -1,10 +1,11 @@
 import React, { useCallback, useRef, useState } from "react";
-import { AppState, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "@/components/Typo";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect } from "expo-router";
 import { api } from "@/lib/api";
 import { POLL_MS } from "@/lib/config";
+import { poll } from "@/lib/poller";
 import { colors } from "@/lib/theme";
 import { Button, Card, Row } from "./ui";
 
@@ -14,31 +15,33 @@ type Req = { id: string; table_label: string; kind: "waiter" | "bill"; created_a
 export default function ServiceRequests({ restaurant }: { restaurant: string }) {
   const [rows, setRows] = useState<Req[]>([]);
   const seen = useRef<Set<string> | null>(null);
+  const sig = useRef("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     try {
       const d = await api<{ requests: Req[] }>(`/api/service-requests?restaurant=${encodeURIComponent(restaurant)}`);
       const list = d.requests || [];
+      const now = JSON.stringify(list.map((r) => r.id));
+      const changed = now !== sig.current;
+      sig.current = now;
       if (seen.current && list.some((r) => !seen.current!.has(r.id))) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       }
       seen.current = new Set(list.map((r) => r.id));
       setRows(list);
+      return changed;
     } catch {
       // Orders still work if this fails; it will retry on the next refresh.
+      return true;
     }
   }, [restaurant]);
 
   useFocusEffect(
     useCallback(() => {
       seen.current = null;
+      sig.current = "";
       load();
-      const timer = setInterval(load, POLL_MS);
-      const sub = AppState.addEventListener("change", (s) => s === "active" && load());
-      return () => {
-        clearInterval(timer);
-        sub.remove();
-      };
+      return poll(load, { base: POLL_MS });
     }, [load])
   );
 

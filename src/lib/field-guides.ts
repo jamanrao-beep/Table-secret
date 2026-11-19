@@ -14,7 +14,7 @@ export const G: Record<string, FieldGuide> = {
   contactEmail: {
     what: "A real inbox that you check every day, like Gmail. Your approval email and all updates are sent here.",
     example: "asha.rao@gmail.com",
-    avoid: "This is not your login ID. Your login ID is made on the third step.",
+    avoid: "This is not your login. You pick a username on the third step.",
   },
   restaurantName: {
     what: "The name guests will see on your menu and QR page. Use the name on your signboard.",
@@ -29,10 +29,15 @@ export const G: Record<string, FieldGuide> = {
     what: "Open your restaurant in Google Maps, tap Share, copy the link and paste it here. This drops a pin so we can verify your location. You can skip this step.",
     example: "https://maps.app.goo.gl/AbCd1234",
   },
+  restaurantCode: {
+    what: "A short name for your restaurant that goes after the @ in every login there, and in your menu link. Use 3 to 40 letters, numbers or hyphens. Your staff will type it when they sign in, so keep it easy.",
+    example: "spice-route",
+    avoid: "No spaces or capital letters. It cannot be changed later.",
+  },
   username: {
-    what: "Pick a short name for signing in: 3 to 30 letters, numbers, dots or dashes, with no spaces. We add @as426studios.com after it, and the full ID is what you type to sign in.",
-    example: "spiceroute  →  spiceroute@as426studios.com",
-    avoid: "It is only a login ID, not a mailbox. Nobody can email it.",
+    what: "Pick a short username: 3 to 30 letters, numbers, dots or dashes, with no spaces. Your login is this name, then @, then your restaurant code. Two people at your restaurant cannot share a username, but another restaurant can use the same one.",
+    example: "asha  →  asha@spice-route",
+    avoid: "It is only a login, not a mailbox. Nobody can email it.",
   },
   password: {
     what: "Choose something only you know: at least 6 characters, with a mix of letters and numbers.",
@@ -49,8 +54,8 @@ export const G: Record<string, FieldGuide> = {
   },
 
   loginEmail: {
-    what: "Your login ID: the name you chose when you registered plus @as426studios.com. Waiters use the ID their manager created for them.",
-    example: "spiceroute@as426studios.com",
+    what: "Your username, or your whole login ID if you have one. Managers and waiters type their username here and their restaurant code in the box above. The Super Admin types an email.",
+    example: "rahul",
     avoid: "Not your Gmail address.",
   },
   loginPassword: {
@@ -89,8 +94,8 @@ export const G: Record<string, FieldGuide> = {
 
   waiterName: { what: "The waiter's own name. It appears on the orders they handle.", example: "Rahul Sharma" },
   waiterEmail: {
-    what: "A sign-in ID for this waiter. It can be any unique ID, not a real mailbox. They use it with the temporary password.",
-    example: "rahul.spice@as426studios.com",
+    what: "A short username for this waiter: 3 to 30 letters, numbers, dots or dashes. They sign in with your restaurant code, this username and the temporary password. Two people at your restaurant cannot share a username, so add a number if the name is taken.",
+    example: "rahul, or rahul2 for a second Rahul",
   },
   waiterPass: {
     what: "A temporary password you will share with the waiter. They change it on first sign-in. Leave it blank and we make a strong one for you.",

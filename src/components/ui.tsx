@@ -187,8 +187,8 @@ export function Badge({ label, bg, fg }: { label: string; bg: string; fg: string
 
 export type InputRef = React.ComponentRef<typeof TextInput>;
 
-export const Field = React.forwardRef<InputRef, TextInputProps & { label: string; hint?: string; guide?: FieldGuide }>(function Field(
-  { label, hint, guide, ...props },
+export const Field = React.forwardRef<InputRef, TextInputProps & { label: string; hint?: string; guide?: FieldGuide; right?: React.ReactNode }>(function Field(
+  { label, hint, guide, right, ...props },
   ref
 ) {
   const [focused, setFocused] = React.useState(false);
@@ -197,6 +197,7 @@ export const Field = React.forwardRef<InputRef, TextInputProps & { label: string
     <View style={{ gap: 6 }}>
       <Text style={{ color: colors.ink, fontWeight: "600", fontSize: 14 }}>{label}</Text>
       {guide && focused ? <MiraTip guide={guide} /> : null}
+      <View style={{ justifyContent: "center" }}>
       <TextInput
         ref={ref}
         placeholderTextColor={colors.placeholder}
@@ -223,11 +224,39 @@ export const Field = React.forwardRef<InputRef, TextInputProps & { label: string
             color: colors.ink,
             textAlignVertical: props.multiline ? "top" : "center",
           },
+          right ? { paddingRight: 52 } : null,
           props.style,
         ]}
       />
+      {right ? <View style={{ position: "absolute", right: 2, top: 0, bottom: 0, justifyContent: "center" }}>{right}</View> : null}
+      </View>
       {hint ? <Muted small>{hint}</Muted> : null}
     </View>
+  );
+});
+
+// A password box with an eye inside it: tap it to see what you typed, tap again to hide it.
+export const PasswordField = React.forwardRef<InputRef, Omit<React.ComponentProps<typeof Field>, "secureTextEntry" | "right">>(function PasswordField(props, ref) {
+  const [show, setShow] = React.useState(false);
+  return (
+    <Field
+      ref={ref}
+      autoCapitalize="none"
+      autoCorrect={false}
+      {...props}
+      secureTextEntry={!show}
+      right={
+        <Pressable
+          onPress={() => setShow((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel={show ? "Hide password" : "Show password"}
+          hitSlop={6}
+          style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}
+        >
+          <Ionicons name={show ? "eye-off-outline" : "eye-outline"} size={22} color={colors.muted} />
+        </Pressable>
+      }
+    />
   );
 });
 

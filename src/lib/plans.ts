@@ -10,10 +10,12 @@ export type Trial = { base: number; bonus: number; total: number };
 
 let cache: Plan[] | null = null;
 let trialCache: Trial | null = null;
+let payOnlineCache = false;
 
 export async function loadPlans(): Promise<Plan[]> {
-  const d = await api<{ plans: Plan[]; trialDays: number; trialBaseDays: number; trialBonusDays: number }>("/api/plans", { noAuthRedirect: true });
+  const d = await api<{ plans: Plan[]; trialDays: number; trialBaseDays: number; trialBonusDays: number; payOnline?: boolean }>("/api/plans", { noAuthRedirect: true });
   cache = d.plans;
+  payOnlineCache = !!d.payOnline;
   trialCache = { base: d.trialBaseDays, bonus: d.trialBonusDays, total: d.trialDays };
   return d.plans;
 }
@@ -23,6 +25,7 @@ export const cachedTrial = () => trialCache;
 export function usePlans() {
   const [plans, setPlans] = useState<Plan[] | null>(cache);
   const [trial, setTrial] = useState<Trial | null>(trialCache);
+  const [payOnline, setPayOnline] = useState(payOnlineCache);
   const [error, setError] = useState("");
   const reload = useCallback(() => {
     setError("");
@@ -30,13 +33,14 @@ export function usePlans() {
       .then((p) => {
         setPlans(p);
         setTrial(trialCache);
+        setPayOnline(payOnlineCache);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load the plans."));
   }, []);
   useEffect(() => {
     reload();
   }, [reload]);
-  return { plans, trial, error, reload };
+  return { plans, trial, payOnline, error, reload };
 }
 
 export const inr = (n: number) => "₹" + n.toLocaleString("en-IN");

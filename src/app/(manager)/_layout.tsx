@@ -26,6 +26,7 @@ export default function ManagerLayout() {
           <Stack.Screen name="insights" options={{ title: "Daily insights" }} />
           <Stack.Screen name="settings" options={{ title: "Restaurant details" }} />
           <Stack.Screen name="qr" options={{ title: "QR & customer link" }} />
+          <Stack.Screen name="managers" options={{ title: "Add a manager" }} />
           <Stack.Screen name="account" options={{ title: "Account" }} />
         </Stack>
       </DrawerProvider>
