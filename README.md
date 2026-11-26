@@ -1,75 +1,81 @@
-# Table Secret — staff app (Android and iPhone)
+# Table Secret 🍽️
+> Complete Restaurant Operations & Dining Platform by AS 426 Studios
 
-By AS 426 Studios. A native React Native (Expo) app for **restaurant managers** and **waiters**.
-It talks to the same server and database as the Table Secret website, so nothing is duplicated.
+Table Secret is an integrated restaurant operations platform with digital menus, table ordering, real-time waiter dispatch, manager controls, and live business analytics.
 
-## What is in the app
+---
 
-**Waiter**
-- Live orders (refreshes every 8 seconds), with Accept, Start preparing, Confirm delivered and Cancel (reason required).
-- Today, earlier unfinished orders, order history by date, search, table and status filters.
-- Table requests: when a customer taps "Call waiter" or "Ask for the bill" on the menu, it appears here.
-- Push notifications for new orders and table requests, even when the app is closed.
-- First-login password change, change password, sign out.
+## 🏗️ Monorepo Architecture
 
-**Manager** (everything a waiter has, plus)
-- Menu manager: add, edit, remove dishes, sold-out switch, photos, secret dishes, save to publish.
-- Manage waiters: create, suspend or activate, reset password, remove.
-- Monthly sales, customer reviews, dish performance, daily dish insights.
-- Restaurant details (name, tagline, note, customer ordering on or off).
-- QR code and customer link with copy and share.
+```
+Table secret/
+├── app/                  # 📱 Mobile App (Expo React Native for iOS & Android)
+│   ├── src/              # Screens, components, hooks, auth, state
+│   ├── assets/           # Icons, splash screens, branding assets
+│   ├── app.json          # Expo project configuration
+│   └── package.json      # Mobile dependencies & scripts
+│
+├── website/              # 🌐 Web Platform (Next.js 16 + Tailwind CSS)
+│   ├── app/              # Next.js App Router (pages & web components)
+│   ├── components/       # Shared UI components & design system
+│   ├── db/               # Database connectors (MySQL & SQLite fallback)
+│   ├── lib/              # Client & server utilities
+│   └── package.json      # Website dependencies & scripts
+│
+├── backend/              # ⚡ Standalone Backend (Node.js + MySQL for Hostinger)
+│   ├── server.js         # Express HTTP server & route mounting
+│   ├── src/db/           # Hostinger MySQL pool & schema.sql (27 tables)
+│   ├── src/lib/          # Auth, JWT, mailer, push notifications, rate limiter
+│   ├── src/routes/       # 19 REST API modules for all endpoints
+│   ├── scripts/          # DB initialization & migration scripts
+│   ├── .env.example      # Hostinger environment configuration template
+│   ├── HOSTINGER_DEPLOYMENT_GUIDE.md # 1-click Hostinger setup instructions
+│   └── package.json      # Lightweight dependencies (no native builds)
+│
+└── package.json          # Monorepo workspaces management
+```
 
-**Super Admin** keeps using the website. In the website's new **Mobile app** page the Super Admin can:
-- switch the app on or off for a restaurant,
-- turn individual features on or off for managers and waiters,
-- turn push notifications on or off per restaurant,
-- put the whole app into maintenance mode, require a minimum app version,
-- show an announcement popup to every staff phone,
-- send a push notification to one restaurant or everyone.
+---
 
-## Run it
+## 🚀 Quick Start
 
+### 1. Standalone Backend (Hostinger / Node.js)
 ```bash
+cd backend
 npm install
-npx expo start
+npm run dev
 ```
+- Access API at `http://localhost:3000`
+- Health check: `http://localhost:3000/health`
+- See [backend/HOSTINGER_DEPLOYMENT_GUIDE.md](file:///c:/Users/amanr/OneDrive/Desktop/Projects/Table%20secret/backend/HOSTINGER_DEPLOYMENT_GUIDE.md) for Hostinger hPanel instructions.
 
-Open it in **Expo Go**, or build a development build (push notifications need a development build or a store build; Expo Go does not support them on Android).
-
-The server address is set in `app.json` (`extra.apiUrl`). To point at another server while testing:
-
+### 2. Mobile App (iOS / Android)
 ```bash
-EXPO_PUBLIC_API_URL=http://192.168.1.20:3000 npx expo start
+cd app
+npm install
+npm start
 ```
+- Run on Android emulator, iOS simulator, or physical phone via Expo Go.
+- Point to your backend via `EXPO_PUBLIC_API_URL=https://api.yourdomain.com`.
 
-## Build installable apps
-
-You need an Expo account (free). Never share your Expo or Apple passwords in chat; sign in through the tools.
-
+### 3. Web Platform (Next.js)
 ```bash
-npx eas-cli@latest login
-npx eas-cli@latest init          # creates the project id used for push notifications
-npx eas-cli@latest build --platform android --profile preview   # installable APK
-npx eas-cli@latest build --platform ios --profile preview       # needs an Apple Developer account
+cd website
+npm install
+npm run dev
 ```
+- Access web platform at `http://localhost:3000`.
 
-After `eas init`, add the printed project id to `app.json` under `expo.extra.eas.projectId`.
+---
 
-Android and iPhone use the same code. Android publishing costs a one-time $25. Apple needs a $99 per year developer account.
+## 🛡️ Hostinger MySQL Deployment
+1. Create a MySQL database and user in Hostinger hPanel.
+2. Upload `backend/` files to your Hostinger Node.js app folder.
+3. Configure your database credentials in `.env` (refer to `backend/.env.example`).
+4. Click **Run NPM Install** in Hostinger Node.js panel.
+5. Start the application (`server.js`). All 27 MySQL tables and default Super Admin account will auto-initialize!
 
-## How sign-in works
+---
 
-The app signs in with `POST /api/auth/login` and sends the header `x-client: mobile`, so the server returns a session token in the response. The token is kept in the phone's secure storage and sent as `Authorization: Bearer …`. Roles and restaurant isolation are enforced by the server, exactly as on the website.
-
-## Project layout
-
-```
-src/app/            screens (expo-router)
-  login.tsx, change-password.tsx
-  (waiter)/         waiter orders and account
-  (manager)/        manager tabs: orders, menu, waiters, more; plus sales, reviews, performance, insights, settings, qr
-src/components/     shared UI, orders list, dish editor, animations
-src/lib/            api client, auth, app controls, push, theme
-```
-
-Super Admin accounts are not supported in the app and are sent to the website.
+## 📄 License
+ISC © AS 426 Studios
