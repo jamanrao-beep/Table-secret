@@ -2,13 +2,23 @@ const express = require("express");
 const router = express.Router();
 const { getDb } = require("../db/connection");
 const { resolveAuth } = require("../lib/auth");
+const { decodeQrSlug } = require("../lib/qr-token");
 
 // GET /api/menu?restaurant=...
 router.get("/", async (req, res) => {
   try {
-    const restaurantId = req.query.restaurant || req.query.r;
-    if (!restaurantId) {
+    const rawRestaurantId = req.query.restaurant || req.query.r;
+    if (!rawRestaurantId) {
       return res.status(400).json({ error: "Restaurant ID is required." });
+    }
+
+    let restaurantId = rawRestaurantId;
+    if (rawRestaurantId.startsWith("q_")) {
+      const decoded = decodeQrSlug(rawRestaurantId);
+      if (!decoded.valid) {
+        return res.status(403).json({ error: "Invalid or tampered QR code. Manual URL modification is restricted." });
+      }
+      restaurantId = decoded.restaurantId;
     }
 
     const db = getDb();

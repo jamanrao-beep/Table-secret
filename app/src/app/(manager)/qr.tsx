@@ -18,17 +18,19 @@ function QrScreenInner() {
   const restaurant = user?.restaurantId || "";
   const [visible, setVisible] = useState<boolean | null>(null);
   const [name, setName] = useState("");
+  const [qrSlug, setQrSlug] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const url = `${API_URL}/r/${restaurant}`;
+  const url = `${API_URL}/r/${qrSlug || restaurant}`;
 
   useEffect(() => {
     (async () => {
       try {
-        const d = await api<{ restaurants: { id: string; name: string; manager_qr_visible?: boolean }[] }>("/api/restaurants?admin=1");
+        const d = await api<{ restaurants: { id: string; name: string; manager_qr_visible?: boolean; qr_slug?: string }[] }>("/api/restaurants?admin=1");
         const r = d.restaurants.find((x) => x.id === restaurant);
         setVisible(r ? r.manager_qr_visible !== false : true);
         setName(r?.name || "");
+        if (r?.qr_slug) setQrSlug(r.qr_slug);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Couldn't load QR details");
       }

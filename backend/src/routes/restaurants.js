@@ -3,6 +3,7 @@ const router = express.Router();
 const crypto = require("node:crypto");
 const { getDb } = require("../db/connection");
 const { resolveAuth } = require("../lib/auth");
+const { encodeQrSlug } = require("../lib/qr-token");
 
 // GET /api/restaurants
 router.get("/", async (req, res) => {
@@ -15,7 +16,15 @@ router.get("/", async (req, res) => {
       const { results } = await db
         .prepare("SELECT id, name, slug, address, contact_phone, contact_email, status, manager_qr_visible, created_at FROM restaurants WHERE status != 'archived' ORDER BY created_at DESC")
         .all();
-      return res.json({ restaurants: results || [] });
+      const restaurants = (results || []).map((r) => {
+        const qrSlug = encodeQrSlug(r.id);
+        return {
+          ...r,
+          qr_slug: qrSlug,
+          qr_url: `/r/${qrSlug}`
+        };
+      });
+      return res.json({ restaurants });
     }
 
     const restaurantId = req.query.id || req.query.restaurant || (user ? user.restaurantId : null);
@@ -26,12 +35,26 @@ router.get("/", async (req, res) => {
         .first();
 
       if (!rest) return res.status(404).json({ error: "Restaurant not found." });
-      return res.json({ restaurant: rest });
+      const qrSlug = encodeQrSlug(rest.id);
+      return res.json({
+        restaurant: {
+          ...rest,
+          qr_slug: qrSlug,
+          qr_url: `/r/${qrSlug}`
+        }
+      });
     }
 
     if (user && user.restaurantId) {
       const rest = await db.prepare("SELECT * FROM restaurants WHERE id = ?").bind(user.restaurantId).first();
-      return res.json({ restaurant: rest });
+      const qrSlug = encodeQrSlug(rest?.id || user.restaurantId);
+      return res.json({
+        restaurant: {
+          ...rest,
+          qr_slug: qrSlug,
+          qr_url: `/r/${qrSlug}`
+        }
+      });
     }
 
     return res.status(400).json({ error: "Restaurant ID is required." });
