@@ -7,10 +7,10 @@ let transporter = null;
 function getTransporter() {
   if (transporter) return transporter;
 
-  const host = process.env.SMTP_HOST;
-  const port = Number(process.env.SMTP_PORT || 465);
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+  const host = process.env.SMTP_HOST || process.env.MAIL_HOST || "smtp.hostinger.com";
+  const port = Number(process.env.SMTP_PORT || process.env.MAIL_PORT || 465);
+  const user = process.env.SMTP_USER || process.env.MAIL_USER;
+  const pass = process.env.SMTP_PASS || process.env.MAIL_PASS;
 
   if (!host || !user || !pass) {
     return null;

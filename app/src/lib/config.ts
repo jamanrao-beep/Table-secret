@@ -5,7 +5,7 @@ import Constants from "expo-constants";
 export const API_URL: string = (
   process.env.EXPO_PUBLIC_API_URL ||
   (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ||
-  ""
+  "https://tsapi.crmbkd.com"
 ).replace(/\/+$/, "");
 
 export const POLL_MS = 8000;
