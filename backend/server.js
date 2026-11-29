@@ -105,10 +105,18 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server
-app.listen(PORT, async () => {
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("[Unhandled Rejection at Promise]:", reason);
+});
+
+process.on("uncaughtException", (err) => {
+  console.error("[Uncaught Exception]:", err);
+});
+
+// Start Server - bind explicitly to 0.0.0.0 for Hostinger reverse proxy
+app.listen(Number(PORT), "0.0.0.0", async () => {
   console.log(`===============================================`);
-  console.log(`Table Secret Backend running on port ${PORT}`);
+  console.log(`Table Secret Backend running on port ${PORT} (0.0.0.0)`);
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
   console.log(`===============================================`);
 

@@ -21,12 +21,18 @@ function getPool() {
     return null;
   }
 
-  const sslConfig = process.env.MYSQL_SSL === "false" 
-    ? false 
-    : { rejectUnauthorized: false };
+  const sslConfig = process.env.MYSQL_SSL === "true" 
+    ? { rejectUnauthorized: false } 
+    : false;
+
+  const rawHost = process.env.MYSQL_HOST || "127.0.0.1";
+  // On Hostinger, scripts running locally on the same account connect via 127.0.0.1 or localhost.
+  const host = (rawHost === "srv839.hstgr.io" || rawHost.includes(".hstgr.io"))
+    ? "127.0.0.1"
+    : rawHost;
 
   poolInstance = mysql.createPool({
-    host: process.env.MYSQL_HOST,
+    host,
     port: Number(process.env.MYSQL_PORT || 3306),
     user: process.env.MYSQL_USER,
     password: process.env.MYSQL_PASSWORD,
@@ -35,6 +41,7 @@ function getPool() {
     connectionLimit: Number(process.env.MYSQL_CONNECTION_LIMIT || 10),
     maxIdle: 5,
     idleTimeout: 60000,
+    connectTimeout: 8000,
     queueLimit: 0,
     enableKeepAlive: true,
     keepAliveInitialDelay: 10000,
