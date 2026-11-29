@@ -6,7 +6,7 @@ const { runMigrations } = require("./src/db/migrate");
 const { isMysqlConfigured, getPool } = require("./src/db/connection");
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 8080;
 
 // Middleware
 app.use(
@@ -114,8 +114,6 @@ process.on("uncaughtException", (err) => {
 });
 
 // Start Server
-const PORT = process.env.PORT || 8080;
-
 async function onServerStarted() {
   console.log(`===============================================`);
   console.log(`Table Secret Backend running on port ${PORT}`);
