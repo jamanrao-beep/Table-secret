@@ -6,12 +6,11 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "build": "node -e \"console.log('Build ready')\"",
     "backend:start": "node backend/server.js",
     "backend:dev": "node --watch backend/server.js",
     "app:start": "npm --prefix app start",
-    "app:typecheck": "npm --prefix app run typecheck",
-    "website:dev": "npm --prefix website run dev",
-    "website:build": "npm --prefix website run build"
+    "app:typecheck": "npm --prefix app run typecheck"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

@@ -114,10 +114,14 @@ process.on("uncaughtException", (err) => {
 });
 
 // Start Server - bind explicitly to 0.0.0.0 for Hostinger reverse proxy
-app.listen(Number(PORT), "0.0.0.0", async () => {
+const rawPort = process.env.PORT || 3000;
+const isSocket = typeof rawPort === "string" && (rawPort.startsWith("/") || rawPort.startsWith("\\\\"));
+
+async function onServerStarted() {
   console.log(`===============================================`);
-  console.log(`Table Secret Backend running on port ${PORT} (0.0.0.0)`);
+  console.log(`Table Secret Backend running on ${isSocket ? rawPort : `port ${rawPort} (0.0.0.0)`}`);
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+  console.log(`Node version: ${process.version}`);
   console.log(`===============================================`);
 
   if (isMysqlConfigured()) {
@@ -129,6 +133,13 @@ app.listen(Number(PORT), "0.0.0.0", async () => {
   } else {
     console.log("[Info] MySQL environment variables not set. Configure .env to connect to Hostinger MySQL.");
   }
-});
+}
+
+if (isSocket) {
+  app.listen(rawPort, onServerStarted);
+} else {
+  const numericPort = Number(rawPort) || 3000;
+  app.listen(numericPort, "0.0.0.0", onServerStarted);
+}
 
 module.exports = app;
