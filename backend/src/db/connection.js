@@ -26,10 +26,7 @@ function getPool() {
     : false;
 
   const rawHost = process.env.MYSQL_HOST || "127.0.0.1";
-  // On Hostinger, scripts running locally on the same account connect via 127.0.0.1 or localhost.
-  const host = (rawHost === "srv839.hstgr.io" || rawHost.includes(".hstgr.io"))
-    ? "127.0.0.1"
-    : rawHost;
+  const host = rawHost;
 
   poolInstance = mysql.createPool({
     host,

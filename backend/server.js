@@ -113,13 +113,12 @@ process.on("uncaughtException", (err) => {
   console.error("[Uncaught Exception]:", err);
 });
 
-// Start Server - bind explicitly to 0.0.0.0 for Hostinger reverse proxy
-const rawPort = process.env.PORT || 3000;
-const isSocket = typeof rawPort === "string" && (rawPort.startsWith("/") || rawPort.startsWith("\\\\"));
+// Start Server
+const PORT = process.env.PORT || 8080;
 
 async function onServerStarted() {
   console.log(`===============================================`);
-  console.log(`Table Secret Backend running on ${isSocket ? rawPort : `port ${rawPort} (0.0.0.0)`}`);
+  console.log(`Table Secret Backend running on port ${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
   console.log(`Node version: ${process.version}`);
   console.log(`===============================================`);
@@ -135,11 +134,13 @@ async function onServerStarted() {
   }
 }
 
-if (isSocket) {
-  app.listen(rawPort, onServerStarted);
-} else {
-  const numericPort = Number(rawPort) || 3000;
-  app.listen(numericPort, "0.0.0.0", onServerStarted);
+try {
+  const server = app.listen(PORT, onServerStarted);
+  server.on("error", (err) => {
+    console.error("[Server Error]", err);
+  });
+} catch (err) {
+  console.error("[Startup Error]", err);
 }
 
 module.exports = app;
