@@ -3,19 +3,29 @@
   "version": "1.0.0",
   "private": true,
   "description": "Table Secret - Restaurant Operating Ecosystem (Mobile App, Web Platform, and Hostinger Backend)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "backend:start": "node backend/server.js",
+    "backend:dev": "node --watch backend/server.js",
+    "app:start": "npm --prefix app start",
+    "app:typecheck": "npm --prefix app run typecheck",
+    "website:dev": "npm --prefix website run dev",
+    "website:build": "npm --prefix website run build"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5",
+    "nodemailer": "^6.9.16"
+  },
   "workspaces": [
     "app",
     "website",
     "backend"
   ],
-  "scripts": {
-    "app:start": "npm --prefix app start",
-    "app:typecheck": "npm --prefix app run typecheck",
-    "backend:start": "node backend/server.js",
-    "backend:dev": "node --watch backend/server.js",
-    "website:dev": "npm --prefix website run dev",
-    "website:build": "npm --prefix website run build"
-  },
   "keywords": [
     "table-secret",
     "restaurant-management",
