@@ -58,7 +58,7 @@
       "typedRoutes": false
     },
     "extra": {
-      "apiUrl": "https://as-426-studios-2026.vercel.app",
+      "apiUrl": "https://tsapi.crmbkd.com",
       "router": {
         "asyncRoutes": {
           "web": true
