@@ -20,11 +20,6 @@
     "mysql2": "^3.11.5",
     "nodemailer": "^6.9.16"
   },
-  "workspaces": [
-    "app",
-    "website",
-    "backend"
-  ],
   "keywords": [
     "table-secret",
     "restaurant-management",
