@@ -21,7 +21,15 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "10mb" }));
+app.use(
+  express.json({
+    limit: "10mb",
+    verify: (req, _res, buf) => {
+      // Preserve raw UTF-8 body for Razorpay webhook HMAC verification
+      req.rawBody = buf.toString("utf8");
+    }
+  })
+);
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use(cookieParser());
 

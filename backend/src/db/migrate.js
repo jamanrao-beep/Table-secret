@@ -37,6 +37,18 @@ async function runMigrations() {
     }
     console.log(`[Migration] Successfully executed ${statements.length} schema statements.`);
 
+    // Upgrade existing payments table if created before paid_at/provider_ref index were added
+    for (const alterSql of [
+      "ALTER TABLE payments ADD COLUMN paid_at VARCHAR(40) NULL",
+      "CREATE UNIQUE INDEX idx_payments_ref ON payments (provider_ref)"
+    ]) {
+      try {
+        await connection.query(alterSql);
+      } catch {
+        // Column or index already exists
+      }
+    }
+
     // Seed default Super Admin if configured in .env and not already present
     const adminEmail = (process.env.ADMIN_EMAIL || process.env.DEV_ADMIN_EMAIL || "").trim().toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD || process.env.DEV_ADMIN_PASSWORD || "";

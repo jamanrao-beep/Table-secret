@@ -273,7 +273,9 @@ CREATE TABLE IF NOT EXISTS `payments` (
   `provider_payment` VARCHAR(100) NULL,
   `paid_by` VARCHAR(190) NULL,
   `created_at` VARCHAR(40) NOT NULL,
-  KEY `idx_pay_restaurant` (`restaurant_id`)
+  `paid_at` VARCHAR(40) NULL,
+  KEY `idx_pay_restaurant` (`restaurant_id`),
+  UNIQUE KEY `idx_payments_ref` (`provider_ref`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 20. Support Questions
